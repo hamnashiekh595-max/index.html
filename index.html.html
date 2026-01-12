@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>AVL Tree Visualization</title>
+    <style>
+        body {
+            font-family: Arial;
+            text-align: center;
+            background: #f4f4f4;
+        }
+
+        input {
+            padding: 8px;
+            width: 120px;
+        }
+
+        button {
+            padding: 8px 15px;
+            cursor: pointer;
+        }
+
+        #tree {
+            position: relative;
+            height: 500px;
+            margin-top: 30px;
+        }
+
+        .node {
+            position: absolute;
+            width: 45px;
+            height: 45px;
+            background: #3498db;
+            color: white;
+            border-radius: 50%;
+            line-height: 45px;
+            text-align: center;
+            font-weight: bold;
+        }
+
+        .line {
+            position: absolute;
+            height: 2px;
+            background: black;
+            transform-origin: left center;
+        }
+    </style>
+</head>
+
+<body>
+
+<h2>🌳 AVL Tree Visualization</h2>
+
+<input type="number" id="value" placeholder="Enter value">
+<button onclick="insertValue()">Insert</button>
+
+<div id="tree"></div>
+
+<script>
+class Node {
+    constructor(value) {
+        this.value = value;
+        this.left = null;
+        this.right = null;
+        this.height = 1;
+        this.x = 0;
+        this.y = 0;
+    }
+}
+
+let root = null;
+
+function height(node) {
+    return node ? node.height : 0;
+}
+
+function getBalance(node) {
+    return node ? height(node.left) - height(node.right) : 0;
+}
+
+function rotateRight(y) {
+    let x = y.left;
+    let T2 = x.right;
+
+    x.right = y;
+    y.left = T2;
+
+    y.height = Math.max(height(y.left), height(y.right)) + 1;
+    x.height = Math.max(height(x.left), height(x.right)) + 1;
+
+    return x;
+}
+
+function rotateLeft(x) {
+    let y = x.right;
+    let T2 = y.left;
+
+    y.left = x;
+    x.right = T2;
+
+    x.height = Math.max(height(x.left), height(x.right)) + 1;
+    y.height = Math.max(height(y.left), height(y.right)) + 1;
+
+    return y;
+}
+
+function insert(node, value) {
+    if (!node) return new Node(value);
+
+    if (value < node.value)
+        node.left = insert(node.left, value);
+    else if (value > node.value)
+        node.right = insert(node.right, value);
+    else
+        return node;
+
+    node.height = 1 + Math.max(height(node.left), height(node.right));
+
+    let balance = getBalance(node);
+
+    // Left Left
+    if (balance > 1 && value < node.left.value)
+        return rotateRight(node);
+
+    // Right Right
+    if (balance < -1 && value > node.right.value)
+        return rotateLeft(node);
+
+    // Left Right
+    if (balance > 1 && value > node.left.value) {
+        node.left = rotateLeft(node.left);
+        return rotateRight(node);
+    }
+
+    // Right Left
+    if (balance < -1 && value < node.right.value) {
+        node.right = rotateRight(node.right);
+        return rotateLeft(node);
+    }
+
+    return node;
+}
+
+function insertValue() {
+    let value = parseInt(document.getElementById("value").value);
+    if (isNaN(value)) return alert("Enter a number!");
+
+    root = insert(root, value);
+    drawTree();
+}
+
+function drawTree() {
+    const container = document.getElementById("tree");
+    container.innerHTML = "";
+    if (!root) return;
+
+    let startX = container.offsetWidth / 2;
+    setPositions(root, startX, 40, 150);
+    drawNode(root);
+}
+
+function setPositions(node, x, y, gap) {
+    if (!node) return;
+
+    node.x = x;
+    node.y = y;
+
+    if (node.left)
+        setPositions(node.left, x - gap, y + 80, gap / 1.5);
+
+    if (node.right)
+        setPositions(node.right, x + gap, y + 80, gap / 1.5);
+}
+
+function drawNode(node) {
+    const container = document.getElementById("tree");
+
+    const div = document.createElement("div");
+    div.className = "node";
+    div.style.left = node.x + "px";
+    div.style.top = node.y + "px";
+    div.innerHTML = node.value;
+    container.appendChild(div);
+
+    if (node.left) {
+        drawLine(node, node.left);
+        drawNode(node.left);
+    }
+
+    if (node.right) {
+        drawLine(node, node.right);
+        drawNode(node.right);
+    }
+}
+
+function drawLine(parent, child) {
+    const container = document.getElementById("tree");
+
+    let x1 = parent.x + 20;
+    let y1 = parent.y + 20;
+    let x2 = child.x + 20;
+    let y2 = child.y + 20;
+
+    let length = Math.sqrt((x2-x1)**2 + (y2-y1)**2);
+    let angle = Math.atan2(y2-y1, x2-x1) * 180 / Math.PI;
+
+    const line = document.createElement("div");
+    line.className = "line";
+    line.style.width = length + "px";
+    line.style.left = x1 + "px";
+    line.style.top = y1 + "px";
+    line.style.transform = `rotate(${angle}deg)`;
+
+    container.appendChild(line);
+}
+</script>
+
+</body>
+</html>
